@@ -4,6 +4,18 @@
 <script>document.documentElement.className+=" js"+(/[?&]regalos\b/.test(location.search)?" modo-regalos":"");</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+  // Link de tu Apps Script (termina en /exec). Vacío = vista de prueba, no guarda nada.
+  window.API_INVITACION = 'https://script.google.com/macros/s/AKfycbxI9YB-UqAe6KOb1CVDLudeLdCOu3u-3ZvYaOrRYjAV0_lSSa0dO07g8x1BfNhHC_96/exec';
+  // Pide los datos de la invitación apenas empieza a cargar la página (Google tarda un par de segundos).
+  (function () {
+    var cod = (new URLSearchParams(location.search).get('i') || '').trim().toUpperCase();
+    window.pedirInvitacion = function () {
+      return fetch(window.API_INVITACION + '?i=' + encodeURIComponent(cod)).then(function (r) { return r.json(); });
+    };
+    if (cod && window.API_INVITACION) window.pedidoInvitacion = window.pedirInvitacion().catch(function () { return null; });
+  })();
+</script>
 <title>Fabián Bello &amp; Maite Cea · 27 de marzo de 2027</title>
 <meta name="description" content="¡Nos casamos! Fabián Bello Navarro y Maite Cea Campos, 27 de marzo de 2027, Maipú.">
 <meta property="og:type" content="website">
@@ -630,6 +642,24 @@
     <p class="invitado" id="sobreInvitado" hidden></p>
     <svg class="ornamento" aria-hidden="true"><use href="#ornamento"/></svg>
   </div>
+  <script>
+    /* Nombre del sobre, sin esperar a Google: viene en el link (?i=CÓDIGO&para=Nombre)
+       o quedó guardado en este teléfono de una visita anterior. */
+    window.ponerNombreSobre = function (nombre) {
+      nombre = String(nombre || '').trim().slice(0, 80);
+      var inv = document.getElementById('sobreInvitado');
+      if (!nombre || !inv || inv.textContent === nombre) return;
+      document.getElementById('sobrePara').textContent = 'Para';
+      inv.textContent = nombre;
+      inv.hidden = false;
+    };
+    (function () {
+      var q = new URLSearchParams(location.search), guardado = '';
+      var cod = (q.get('i') || '').trim().toUpperCase();
+      try { if (cod) guardado = localStorage.getItem('sobre-' + cod); } catch (e) {}
+      window.ponerNombreSobre(guardado || q.get('para'));
+    })();
+  </script>
   <button type="button" class="sello-boton" id="abrirSobre" aria-label="Abrir la invitación">
     <svg viewBox="0 0 120 120" aria-hidden="true"><use href="#sello"/></svg>
   </button>
@@ -947,9 +977,9 @@
      Los datos de transferencia se editan en la sección Regalos del HTML.
      ============================================================ */
   const CONFIG = {
-    // Link de tu Apps Script (termina en /exec). Vacío = vista de prueba, no guarda nada.
+    // El link del Apps Script se edita arriba, en <head> (API_INVITACION).
     // Cada invitado recibe su link con ?i=CÓDIGO; el sobre y el formulario salen de la planilla.
-    apiUrl: 'https://script.google.com/macros/s/AKfycbxI9YB-UqAe6KOb1CVDLudeLdCOu3u-3ZvYaOrRYjAV0_lSSa0dO07g8x1BfNhHC_96/exec',
+    apiUrl: window.API_INVITACION,
     // ===== Catálogo de regalos: edita, agrega o quita regalos aquí =====
     // icono: 'trago', 'cena', 'almuerzo', 'spa', 'luna', 'cocina', 'perrito', 'casa', 'corazon', 'viaje', 'regalo'.
     // Se ordenan solos de mayor a menor precio y se numeran en números romanos.
@@ -1125,12 +1155,10 @@
     form.hidden = false;
     actualizarFormulario();
 
-    // Nombre en el sobre
-    const inv = document.getElementById('sobreInvitado');
-    if (inv && !new URLSearchParams(location.search).get('para') && datos.invitacion) {
-      document.getElementById('sobrePara').textContent = 'Para';
-      inv.textContent = datos.invitacion.slice(0, 60);
-      inv.hidden = false;
+    // Nombre en el sobre: manda el de la planilla, y se guarda para la próxima visita
+    if (datos.invitacion) {
+      window.ponerNombreSobre(datos.invitacion);
+      try { localStorage.setItem('sobre-' + codigo, datos.invitacion); } catch (e) {}
     }
   }
 
@@ -1159,8 +1187,7 @@
     }
     mostrarEstado('Cargando tu invitación…');
     try {
-      const r = await fetch(CONFIG.apiUrl + '?i=' + encodeURIComponent(codigo));
-      const datos = await r.json();
+      const datos = (await window.pedidoInvitacion) || (await window.pedirInvitacion()); // si falló, un segundo intento
       if (datos.ok) armarFormulario(datos);
       else mostrarEstado(`No encontramos tu invitación. Revisa que el link esté completo o escríbenos.<br><a class="boton secundario" href="${WHATSAPP}" target="_blank" rel="noopener">Escribir por WhatsApp</a>`);
     } catch (e) {
@@ -1434,18 +1461,10 @@
   });
 
   /* ---------- Sobre de entrada ----------
-     Para personalizar el sobre, agrega ?para=Nombre al link.
-     Ej: index.html?para=Familia%20Pérez  →  "Para FAMILIA PÉREZ" */
+     El nombre se pone junto al HTML del sobre (ponerNombreSobre), para que aparezca al instante. */
   (function sobre() {
     const sobre = document.getElementById('sobre');
     const boton = document.getElementById('abrirSobre');
-    const nombre = new URLSearchParams(location.search).get('para');
-    if (nombre && nombre.trim()) {
-      document.getElementById('sobrePara').textContent = 'Para';
-      const inv = document.getElementById('sobreInvitado');
-      inv.textContent = nombre.trim().slice(0, 60);
-      inv.hidden = false;
-    }
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     window.scrollTo(0, 0);
 
