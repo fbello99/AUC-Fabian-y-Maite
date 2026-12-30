@@ -986,9 +986,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
       <div class="detalle-pago" id="pagoTarjeta" hidden>
         <p class="nota-pago">Puedes pagar con tarjeta de débito o crédito, incluso en cuotas, a través de Mercado Pago.</p>
-        <p class="recordatorio">Ingresa este monto en Mercado Pago:<strong class="monto-total">$0</strong></p>
+        <p class="recordatorio">Monto a pagar:<strong class="monto-total">$0</strong></p>
         <a class="boton ancho" id="irMercadoPago" href="#" target="_blank" rel="noopener">Pagar con Mercado Pago</a>
-        <p class="nota-pago pronto" id="mpPronto" hidden>El link de pago estará disponible muy pronto. Mientras tanto, puedes usar la transferencia.</p>
+        <p class="nota-pago pronto" id="mpPronto" hidden>Para este monto no tenemos un link de pago. Puedes hacernos el regalo por transferencia, o ajustar tu carrito.</p>
       </div>
     </div>
   </div>
@@ -1026,8 +1026,51 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       // Tarjeta de prueba: bórrala antes de mandar la invitación
       { titulo: 'Regalo de prueba', descripcion: 'Tarjeta para probar el carrito y el pago.', precio: 1000, icono: 'regalo' }
     ],
-    // Link de pago de Mercado Pago (monto abierto). Vacío = el botón avisa que estará pronto.
-    mercadoPago: '',
+    // Links de pago de Mercado Pago de monto fijo: total del carrito → link.
+    // Si el total no tiene link (por ejemplo, sobre $370.000), se ofrece la transferencia.
+    // cuenta2: segundo juego de links, para las invitaciones que pagan en la cuenta 2 (vacío por ahora).
+    mercadoPago: {
+      cuenta1: {
+        1000: 'https://mpago.la/2e2o2JS',
+        20000: 'https://mpago.la/14KXfcA',
+        30000: 'https://mpago.la/1sgotkx',
+        40000: 'https://mpago.la/1zHYUnT',
+        50000: 'https://mpago.la/1DF5Yud',
+        60000: 'https://mpago.la/2LCag19',
+        70000: 'https://mpago.la/2EDnUiL',
+        80000: 'https://mpago.la/2yNPPwn',
+        90000: 'https://mpago.la/1dr3FKn',
+        100000: 'https://mpago.la/1Uv1pYq',
+        110000: 'https://mpago.la/2TWTcqz',
+        120000: 'https://mpago.la/2Ae32AD',
+        130000: 'https://mpago.la/2tycmAi',
+        140000: 'https://mpago.la/1sDcdDX',
+        150000: 'https://mpago.la/1SbRLQ2',
+        160000: 'https://mpago.la/14BFTzL',
+        170000: 'https://mpago.la/1gCieAY',
+        180000: 'https://mpago.la/1fTpeac',
+        190000: 'https://mpago.la/1rq3JYB',
+        200000: 'https://mpago.la/1rmqKTC',
+        210000: 'https://mpago.la/26oDuBS',
+        220000: 'https://mpago.la/19UwHYj',
+        230000: 'https://mpago.la/2St7wQv',
+        240000: 'https://mpago.la/2krpRBc',
+        250000: 'https://mpago.la/2hyAQQz',
+        260000: 'https://mpago.la/1pQzdyK',
+        270000: 'https://mpago.la/23XxdsU',
+        280000: 'https://mpago.la/1QVmUS3',
+        290000: 'https://mpago.la/27eVnXP',
+        300000: 'https://mpago.la/1eRq4vj',
+        310000: 'https://mpago.la/2FBV4NN',
+        320000: 'https://mpago.la/1Aj7E79',
+        330000: 'https://mpago.la/1Gr8z5h',
+        340000: 'https://mpago.la/1SkL4o3',
+        350000: 'https://mpago.la/1Srhj8E',
+        360000: 'https://mpago.la/1mor74P',
+        370000: 'https://mpago.la/17xw9JR'
+      },
+      cuenta2: {}
+    },
     // WhatsApp para avisar del regalo (solo números, con código de país)
     whatsapp: '56989631969',
     // Foto de la sección "¡Nos casamos!" (va incluida dentro del archivo). Para cambiarla, pon una ruta, ej: 'foto.jpg'
@@ -1158,6 +1201,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   function armarFormulario(datos) {
     invitacion = datos;
     pintarBanco(datos.banco);
+    window.cuentaRegalos = datos.cuenta === 2 ? 2 : 1;
     if (datos.album && /^https:\/\//.test(datos.album)) {
       document.getElementById('botonRecuerdos').href = datos.album;
       try {
@@ -1438,8 +1482,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     const texto = `¡Hola! Les acabamos de hacer un regalo para su AUC por ${clp(totalCarrito())} por los siguientes ítems: ${lista}`;
     document.getElementById('avisarWhatsapp').href = `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(texto)}`;
     const mp = document.getElementById('irMercadoPago');
-    if (CONFIG.mercadoPago) { mp.href = CONFIG.mercadoPago; mp.hidden = false; document.getElementById('mpPronto').hidden = true; }
-    else { mp.hidden = true; document.getElementById('mpPronto').hidden = false; }
+    const juegos = CONFIG.mercadoPago || {};
+    const juego = (window.cuentaRegalos === 2 && Object.keys(juegos.cuenta2 || {}).length) ? juegos.cuenta2 : (juegos.cuenta1 || {});
+    const linkMp = juego[totalCarrito()];
+    if (linkMp) { mp.href = linkMp; mp.hidden = false; document.getElementById('mpPronto').hidden = true; }
+    else { mp.removeAttribute('href'); mp.hidden = true; document.getElementById('mpPronto').hidden = false; }
     mostrarVista('pago');
   });
 
