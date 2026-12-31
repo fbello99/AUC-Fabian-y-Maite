@@ -366,7 +366,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   .transferir-directo{margin-top:22px}
   .transferir-directo p{font-family:var(--texto);font-size:.9rem;color:var(--tinta-suave);margin:0}
   .transferir-directo .boton{margin-top:10px}
-  .panel.directo .volver,.panel.directo .total-destacado,.panel.directo .opciones-pago,.panel.directo .nota-pago,.panel.directo #avisarWhatsapp{display:none}
+  .panel.directo .volver,.panel.directo .total-destacado,.panel.directo .opciones-pago,.panel.directo .nota-pago,.panel.directo #avisarWhatsapp,.panel.directo #yaTransferi{display:none}
   /* ====== Catálogo de regalos ====== */
   .catalogo{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin:22px 0 6px;text-align:center}
   .regalo{display:flex;flex-direction:column;align-items:center;background:rgba(255,255,255,.72);border:1px solid rgba(106,127,148,.22);border-radius:16px;padding:18px 12px 16px;box-shadow:0 6px 18px rgba(31,53,80,.06)}
@@ -395,7 +395,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   .cerrar{position:absolute;top:10px;right:12px;width:40px;height:40px;border:0;background:none;font-size:1.8rem;line-height:1;color:var(--tinta);cursor:pointer}
   .volver{border:0;background:none;font-family:var(--texto);font-size:.85rem;color:var(--tinta-suave);cursor:pointer;padding:4px 0;margin-bottom:4px}
   .titulo-panel{font-family:var(--script);font-weight:400;font-size:2.3rem;color:var(--tinta);margin:0 0 12px}
+.resumen-cierre{list-style:none;padding:0;margin:12px 0;text-align:center;line-height:1.7}
   .vista[hidden],.detalle-pago[hidden]{display:none}
+  #vistaListo .boton,#vistaGracias .boton{margin-top:12px}
+  .ya-pague{margin-top:10px}
   .lista-carrito{list-style:none;margin:0;padding:0;text-align:left}
   .lista-carrito li{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid rgba(106,127,148,.2)}
   .lista-carrito .nombre-item{font-family:var(--texto);font-size:.95rem;color:var(--azul-noche);font-weight:600}
@@ -957,6 +960,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       <button type="button" class="boton ancho" id="irAPagar">Ir a pagar / Finalizar regalo</button>
     </div>
 
+    <!-- Vista 3: después de salir a pagar -->
+    <div class="vista" id="vistaListo" hidden>
+      <h3 class="titulo-panel">¿Ya hiciste tu regalo?</h3>
+      <p class="nota-pago">Si ya pagaste o transferiste, vaciamos tu carrito para que no quede armado.</p>
+      <button type="button" class="boton ancho" id="regaloListo">Sí, ya hice mi regalo</button>
+      <button type="button" class="boton secundario ancho" id="regaloPendiente">Todavía no</button>
+    </div>
+    <div class="vista" id="vistaGracias" hidden>
+      <h3 class="titulo-panel">¡Muchas gracias!</h3>
+      <p class="nota-pago">Tu cariño nos acompaña en esta nueva etapa. Vaciamos tu carrito.</p>
+      <button type="button" class="boton ancho" id="cerrarGracias">Cerrar</button>
+    </div>
+
     <!-- Vista 2: opciones de pago -->
     <div class="vista" id="vistaPago" hidden>
       <button type="button" class="volver" id="volverCarrito">‹ Volver al carrito</button>
@@ -982,6 +998,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
         <button type="button" class="boton ancho" id="copiarAlias" hidden>Copiar datos</button>
         <span class="aviso-copiado" id="avisoCopiado" aria-live="polite">¡Copiado!</span>
         <a class="boton secundario ancho" id="avisarWhatsapp" href="#" target="_blank" rel="noopener">Avisar por WhatsApp</a>
+        <button type="button" class="boton secundario ancho ya-pague" id="yaTransferi">Ya hice la transferencia</button>
       </div>
 
       <div class="detalle-pago" id="pagoTarjeta" hidden>
@@ -1022,16 +1039,13 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       { titulo: 'Aporte para ir a la luna', descripcion: 'Nuestra luna de miel, un poquito más cerca gracias a ti.', precio: 50000, icono: 'luna' },
       { titulo: 'Clases de cocina para el novio', descripcion: 'Para que el novio se luzca en la cocina de nuestro nuevo hogar.', precio: 30000, icono: 'cocina' },
       { titulo: 'Aporte para adoptar un perrito', descripcion: 'Un nuevo integrante de cuatro patas para nuestra familia.', precio: 50000, icono: 'perrito' },
-      { titulo: 'Aporte para nuestro hogar', descripcion: 'Un granito de arena para el hogar que estamos armando.', precio: 80000, icono: 'casa' },
-      // Tarjeta de prueba: bórrala antes de mandar la invitación
-      { titulo: 'Regalo de prueba', descripcion: 'Tarjeta para probar el carrito y el pago.', precio: 1000, icono: 'regalo' }
+      { titulo: 'Aporte para nuestro hogar', descripcion: 'Un granito de arena para el hogar que estamos armando.', precio: 80000, icono: 'casa' }
     ],
     // Links de pago de Mercado Pago de monto fijo: total del carrito → link.
     // Si el total no tiene link (por ejemplo, sobre $370.000), se ofrece la transferencia.
     // cuenta2: segundo juego de links, para las invitaciones que pagan en la cuenta 2 (vacío por ahora).
     mercadoPago: {
       cuenta1: {
-        1000: 'https://mpago.la/2e2o2JS',
         20000: 'https://mpago.la/14KXfcA',
         30000: 'https://mpago.la/1sgotkx',
         40000: 'https://mpago.la/1zHYUnT',
@@ -1073,6 +1087,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     },
     // WhatsApp para avisar del regalo (solo números, con código de país)
     whatsapp: '56989631969',
+    // Después de esta fecha (hora de Chile) ya no se puede responder ni cambiar la respuesta.
+    // Debe coincidir con FECHA_LIMITE del script.
+    fechaLimite: '2027-02-14T23:59:59-03:00',
     // Foto de la sección "¡Nos casamos!" (va incluida dentro del archivo). Para cambiarla, pon una ruta, ej: 'foto.jpg'
     foto: '',
     // Música de fondo: el archivo cancion.mp3 debe estar en la misma carpeta que este index.html. Vacío = sin música.
@@ -1198,6 +1215,14 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }
 
   const esAcomp = (n) => /^acompañante/i.test(String(n).trim());
+  function mostrarCierre(datos) {
+    const lista = datos.invitados.map(p => {
+      const nom = esAcomp(p.nombre) && p.nombreAcomp ? p.nombreAcomp : p.nombre;
+      const est = p.asiste === 'si' ? 'Asiste' : 'No asiste';
+      return `<li><b>${esc(nom)}</b>: ${est}</li>`;
+    }).join('');
+    mostrarEstado(`El plazo para confirmar terminó el 14 de febrero. Esta es la respuesta que tenemos registrada:<ul class="resumen-cierre">${lista}</ul>Si necesitas avisarnos algo, escríbenos.<br><a class="boton secundario" href="${WHATSAPP}" target="_blank" rel="noopener">Escribir por WhatsApp</a>`);
+  }
   function armarFormulario(datos) {
     invitacion = datos;
     pintarBanco(datos.banco);
@@ -1236,6 +1261,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
       </div>`).join('');
     form.mensaje.value = datos.mensaje || '';
     document.getElementById('yaRespondio').hidden = !datos.invitados.some(p => p.asiste);
+    if (datos.cerrado || Date.now() > Date.parse(CONFIG.fechaLimite)) { mostrarCierre(datos); return; }
     estadoRsvp.hidden = true;
     form.hidden = false;
     actualizarFormulario();
@@ -1313,6 +1339,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
           body: JSON.stringify(envio)
         });
         const res = await r.json();
+        if (!res.ok && res.error === 'cerrado') { mostrarCierre(invitacion); return; }
         if (!res.ok) throw new Error(res.error || 'error');
       } else {
         console.log('Vista de prueba, no se envía:', envio);
@@ -1457,13 +1484,35 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   });
 
   const mostrarVista = (v) => {
-    document.getElementById('vistaCarrito').hidden = v !== 'carrito';
-    document.getElementById('vistaPago').hidden = v !== 'pago';
+    ['carrito', 'pago', 'listo', 'gracias'].forEach(n => {
+      document.getElementById('vista' + n[0].toUpperCase() + n.slice(1)).hidden = v !== n;
+    });
     capa.querySelector('.panel').scrollTop = 0;
   };
   function abrirPanel() { capa.querySelector('.panel').classList.remove('directo'); document.getElementById('tituloPago').textContent = '¿Cómo quieres regalar?'; mostrarVista('carrito'); capa.hidden = false; document.body.style.overflow = 'hidden'; }
   function cerrarPanel() { capa.hidden = true; document.body.style.overflow = ''; }
   botonCarrito.addEventListener('click', abrirPanel);
+
+  /* Después de salir a pagar: al volver a la página preguntamos si ya hizo el regalo,
+     para vaciar el carrito. Si volvió sin pagar, el carrito se mantiene. */
+  const MARCA_PAGO = 'regaloEnCurso';
+  const marcarPago = () => { if (carrito.length) localStorage.setItem(MARCA_PAGO, '1'); };
+  function preguntarSiPago() {
+    if (!localStorage.getItem(MARCA_PAGO) || !carrito.length) { localStorage.removeItem(MARCA_PAGO); return; }
+    capa.querySelector('.panel').classList.remove('directo');
+    mostrarVista('listo'); capa.hidden = false; document.body.style.overflow = 'hidden';
+  }
+  document.getElementById('irMercadoPago').addEventListener('click', marcarPago);
+  document.getElementById('avisarWhatsapp').addEventListener('click', marcarPago);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(preguntarSiPago, 400); });
+  const vaciarCarrito = () => {
+    carrito.length = 0; localStorage.removeItem(MARCA_PAGO); pintarCarrito(); mostrarVista('gracias');
+  };
+  document.getElementById('regaloListo').addEventListener('click', vaciarCarrito);
+  document.getElementById('yaTransferi').addEventListener('click', vaciarCarrito);
+  document.getElementById('regaloPendiente').addEventListener('click', () => { localStorage.removeItem(MARCA_PAGO); mostrarVista('pago'); });
+  document.getElementById('cerrarGracias').addEventListener('click', cerrarPanel);
+  setTimeout(preguntarSiPago, 800);
   document.getElementById('cerrarPanel').addEventListener('click', cerrarPanel);
   capa.addEventListener('click', (e) => { if (e.target === capa) cerrarPanel(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !capa.hidden) cerrarPanel(); });
